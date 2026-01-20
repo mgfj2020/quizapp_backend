@@ -37,6 +37,9 @@ app.include_router(main_router, prefix="/main", tags=["Main"])
 from src.features.demo.router import router as demo_router
 app.include_router(demo_router, prefix="/demo", tags=["Demo"])
 
+from src.features.documentos.router import router as documentos_router
+app.include_router(documentos_router, prefix="/documentos", tags=["Documentos"])
+
 """
 # para generar seguridad
 
