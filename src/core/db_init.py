@@ -25,6 +25,36 @@ def init_db():
             estado TEXT NOT NULL DEFAULT "activo en espera"
         )
     ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS quizzes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            documento_id INTEGER NOT NULL,
+            nombre TEXT NOT NULL,
+            fecha_creacion TEXT NOT NULL,
+            aciertos INTEGER DEFAULT 0,
+            total_preguntas INTEGER DEFAULT 0,
+            FOREIGN KEY (documento_id) REFERENCES documentos (id)
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS quiz_preguntas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            quiz_id INTEGER NOT NULL,
+            pregunta TEXT NOT NULL,
+            opcion_a TEXT NOT NULL,
+            opcion_b TEXT NOT NULL,
+            opcion_c TEXT NOT NULL,
+            opcion_d TEXT NOT NULL,
+            respuesta_correcta TEXT NOT NULL,
+            respuesta_usuario TEXT,
+            explicacion TEXT,
+            chapter TEXT,
+            sub_chapter TEXT,
+            FOREIGN KEY (quiz_id) REFERENCES quizzes (id)
+        )
+    ''')
     
     conn.commit()
     conn.close()

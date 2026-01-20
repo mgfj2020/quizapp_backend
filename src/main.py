@@ -9,8 +9,6 @@ from src.core.responses import ApiResponse
 
 app = FastAPI()
 
-print('entro aca')
-
 
 # 🔥 Redirect global REAL
 @app.get("/")
