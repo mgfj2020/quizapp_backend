@@ -1,4 +1,5 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
+import uvicorn
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -64,6 +65,10 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             error=f"HTTP {exc.status_code}"
         ).model_dump()
     )
+
+
+if __name__ == "__main__":
+    uvicorn.run("src.main:app", host="0.0.0.0", port=8000, reload=True)
 
 
 @app.exception_handler(Exception)
