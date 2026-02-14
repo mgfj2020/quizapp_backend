@@ -18,7 +18,7 @@ class QuizGenerateService:
             if not OPENAI_API_KEY:
                 return ApiResponse(success=False, message="OPENAI_API_KEY no configurada", error="Missing API Key")
 
-            # 1. Obtener títulos de los temas seleccionados y nombre del archivo
+            # 1. Obtener rangos de páginas de los temas seleccionados y nombre del archivo
             conn = sqlite3.connect(DB_PATH)
             cursor = conn.cursor()
             
@@ -31,10 +31,15 @@ class QuizGenerateService:
             
             filename = filename_row[0]
 
-            # Obtener títulos de los temas
+            # Obtener rangos de páginas de los temas seleccionados
             placeholders = ', '.join(['?'] * len(data.selected_topic_ids))
-            cursor.execute(f"SELECT titulo FROM tabla_contenidos WHERE id IN ({placeholders})", data.selected_topic_ids)
-            topics = [row[0] for row in cursor.fetchall()]
+            cursor.execute(f"""
+                SELECT pagina_inicio, pagina_fin 
+                FROM tabla_contenidos 
+                WHERE id IN ({placeholders})
+            """, data.selected_topic_ids)
+            
+            page_ranges = cursor.fetchall()
 
             # 2. Buscar fragmentos relacionados en Redis
             r = redis.Redis(
@@ -46,28 +51,35 @@ class QuizGenerateService:
                 decode_responses=True
             )
 
-            context_text = ""
+            context_chunks = []
             # Buscamos por prefijo de llave en Redis para el archivo
             pattern = f"pdf:{filename}:chunk:*"
             keys = r.keys(pattern)
             
-            relevant_chunks = []
             for key in keys:
                 chunk_data = r.hgetall(key)
                 metadata = json.loads(chunk_data.get("metadata", "{}"))
-                chapter = metadata.get("chapter", "")
-                sub_chapter = metadata.get("sub_chapter", "")
+                page_number = metadata.get("page_number")
                 
-                # Si el fragmento pertenece a uno de los temas seleccionados
-                if chapter in topics or sub_chapter in topics:
-                    relevant_chunks.append(chunk_data.get("text", ""))
+                if page_number is not None:
+                    # Si el fragmento está dentro de alguno de los rangos de páginas seleccionados
+                    is_relevant = False
+                    for start, end in page_ranges:
+                        # Si pagina_fin es None, asumimos que es el mismo start (una sola página)
+                        actual_end = end if end is not None else start
+                        if start <= page_number <= actual_end:
+                            is_relevant = True
+                            break
+                    
+                    if is_relevant:
+                        context_chunks.append(chunk_data.get("text", ""))
 
-            # Limitar contexto si es muy grande (OpenAI tokens)
-            context_text = "\n".join(relevant_chunks)[:10000] 
+            # Limitar contexto si es muy grande (OpenAI tokens) y unir
+            context_text = "\n".join(context_chunks)[:15000] 
 
             if not context_text:
                 conn.close()
-                return ApiResponse(success=False, message="No se encontró contenido para los temas seleccionados")
+                return ApiResponse(success=False, message="No se encontró contenido para las páginas seleccionadas")
 
             # 3. Llamar a OpenAI para generar 10 preguntas
             client = OpenAI(api_key=OPENAI_API_KEY)
