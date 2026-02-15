@@ -1,13 +1,13 @@
 import sqlite3
 from src.core.responses import ApiResponse
-from src.core.config import DB_PATH
+from src.core.config import SQLITE_PATH
 from .schemas import QuizSubmitIn, QuizSubmitOut
 
 class QuizSubmitService:
     @staticmethod
     def process(data: QuizSubmitIn) -> ApiResponse[QuizSubmitOut]:
         try:
-            conn = sqlite3.connect(DB_PATH)
+            conn = sqlite3.connect(SQLITE_PATH)
             cursor = conn.cursor()
             
             aciertos = 0

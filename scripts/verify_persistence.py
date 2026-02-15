@@ -4,7 +4,7 @@ import os
 import hashlib
 
 BACKEND_URL = "http://localhost:8000"
-DB_PATH = "d:/antigravity-project/trabajo final/backend/database.sqlite"
+SQLITE_PATH = "d:/antigravity-project/trabajo final/backend/database.sqlite"
 
 def test_upload_and_persistence():
     file_name = "test_verify.txt"
@@ -23,7 +23,7 @@ def test_upload_and_persistence():
             assert response.json()["success"] == True
 
         # Verify in DB
-        conn = sqlite3.connect(DB_PATH)
+        conn = sqlite3.connect(SQLITE_PATH)
         cursor = conn.cursor()
         cursor.execute("SELECT filename, checksum FROM documentos WHERE filename = ?", (file_name,))
         row = cursor.fetchone()

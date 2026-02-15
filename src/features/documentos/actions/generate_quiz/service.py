@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import List
 from openai import OpenAI
 from src.core.responses import ApiResponse
-from src.core.config import DB_PATH, REDIS_HOST, REDIS_PORT, REDIS_USERNAME, REDIS_PASSWORD, REDIS_DB
+from src.core.config import SQLITE_PATH, REDIS_HOST, REDIS_PORT, REDIS_USERNAME, REDIS_PASSWORD, REDIS_DB
 from .schemas import QuizGenerateIn, QuizGenerateOut
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
@@ -19,7 +19,7 @@ class QuizGenerateService:
                 return ApiResponse(success=False, message="OPENAI_API_KEY no configurada", error="Missing API Key")
 
             # 1. Obtener rangos de páginas de los temas seleccionados y nombre del archivo
-            conn = sqlite3.connect(DB_PATH)
+            conn = sqlite3.connect(SQLITE_PATH)
             cursor = conn.cursor()
             
             # Obtener nombre del archivo

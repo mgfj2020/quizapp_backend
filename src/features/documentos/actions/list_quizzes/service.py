@@ -1,13 +1,13 @@
 import sqlite3
 from src.core.responses import ApiResponse
-from src.core.config import DB_PATH
+from src.core.config import SQLITE_PATH
 from .schemas import QuizListOut, QuizListItem
 
 class QuizListService:
     @staticmethod
     def process(documento_id: int) -> ApiResponse[QuizListOut]:
         try:
-            conn = sqlite3.connect(DB_PATH)
+            conn = sqlite3.connect(SQLITE_PATH)
             cursor = conn.cursor()
             
             cursor.execute('''

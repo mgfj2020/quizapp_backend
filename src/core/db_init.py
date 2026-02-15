@@ -1,18 +1,18 @@
 import sqlite3
 import os
-from src.core.config import DB_PATH
+from src.core.config import SQLITE_PATH
 
 def init_db():
-    if not DB_PATH:
-        print("DB_PATH not set in configuration.")
+    if not SQLITE_PATH:
+        print("SQLITE_PATH not set in configuration.")
         return
 
     # Ensure the directory for the database exists
-    db_dir = os.path.dirname(DB_PATH)
+    db_dir = os.path.dirname(SQLITE_PATH)
     if db_dir and not os.path.exists(db_dir):
         os.makedirs(db_dir)
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(SQLITE_PATH)
     cursor = conn.cursor()
     
     cursor.execute('''
@@ -22,7 +22,22 @@ def init_db():
             upload_date TEXT NOT NULL,
             checksum TEXT NOT NULL,
             size INTEGER NOT NULL,
-            estado TEXT NOT NULL DEFAULT "activo en espera"
+            estado TEXT NOT NULL DEFAULT "activo en espera",
+            error TEXT
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS tabla_contenidos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            documento_id INTEGER NOT NULL,
+            titulo TEXT NOT NULL,
+            pagina_inicio INTEGER,
+            pagina_fin INTEGER,
+            nivel INTEGER DEFAULT 0,
+            id_padre INTEGER,
+            FOREIGN KEY (documento_id) REFERENCES documentos (id),
+            FOREIGN KEY (id_padre) REFERENCES tabla_contenidos (id)
         )
     ''')
 
@@ -58,7 +73,7 @@ def init_db():
     
     conn.commit()
     conn.close()
-    print(f"Database initialized at {DB_PATH}")
+    print(f"Database initialized at {SQLITE_PATH}")
 
 if __name__ == "__main__":
     init_db()

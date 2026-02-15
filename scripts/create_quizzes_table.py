@@ -6,9 +6,9 @@ import sys
 sys.path.append(os.getcwd())
 
 try:
-    from src.core.config import DB_PATH
-    print(f"Using DB_PATH: {DB_PATH}")
-    conn = sqlite3.connect(DB_PATH)
+    from src.core.config import SQLITE_PATH
+    print(f"Using SQLITE_PATH: {SQLITE_PATH}")
+    conn = sqlite3.connect(SQLITE_PATH)
     cursor = conn.cursor()
     
     # Create quizzes table

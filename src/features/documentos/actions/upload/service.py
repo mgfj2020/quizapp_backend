@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime
 from fastapi import UploadFile
 from src.core.responses import ApiResponse
-from src.core.config import DB_PATH, UPLOAD_DIR, REDIS_HOST, REDIS_PORT, REDIS_USERNAME, REDIS_PASSWORD, REDIS_DB
+from src.core.config import SQLITE_PATH, UPLOAD_DIR, REDIS_HOST, REDIS_PORT, REDIS_USERNAME, REDIS_PASSWORD, REDIS_DB
 import redis
 import json
 from .schemas import DocumentUploadOut
@@ -34,7 +34,7 @@ class DocumentUploadService:
             upload_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
             # Guardar en base de datos
-            conn = sqlite3.connect(DB_PATH)
+            conn = sqlite3.connect(SQLITE_PATH)
             cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO documentos (filename, upload_date, checksum, size, estado)

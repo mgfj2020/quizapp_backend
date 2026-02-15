@@ -1,13 +1,13 @@
 import sqlite3
 from src.core.responses import ApiResponse
-from src.core.config import DB_PATH
+from src.core.config import SQLITE_PATH
 from .schemas import DocumentShowOut
 
 class DocumentShowService:
     @staticmethod
     def process(doc_id: int) -> ApiResponse[DocumentShowOut]:
         try:
-            conn = sqlite3.connect(DB_PATH)
+            conn = sqlite3.connect(SQLITE_PATH)
             cursor = conn.cursor()
             cursor.execute('SELECT id, filename, upload_date, checksum, size, estado FROM documentos WHERE id = ?', (doc_id,))
             row = cursor.fetchone()
