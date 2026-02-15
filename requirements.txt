@@ -10,3 +10,5 @@ python-multipart
 # Utilidades (opcional pero recomendado)
 pydantic-settings
 python-dotenv
+chromadb
+redis

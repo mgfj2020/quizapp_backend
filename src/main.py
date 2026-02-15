@@ -8,12 +8,12 @@ from src.features.auth.router import router as auth_router
 from src.features.home.router import router as main_router
 from src.core.responses import ApiResponse
 
-from src.core.db_init import init_db
+from src.core.config import init_resources
 
 app = FastAPI()
 
-# Inicializar base de datos al arrancar
-init_db()
+# Inicializar recursos (SQLite, Chroma, Directorios) al arrancar
+init_resources()
 
 
 # 🔥 Redirect global REAL

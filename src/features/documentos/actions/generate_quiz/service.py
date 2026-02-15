@@ -1,12 +1,11 @@
 import sqlite3
-import redis
 import json
 import os
 from datetime import datetime
 from typing import List
 from openai import OpenAI
 from src.core.responses import ApiResponse
-from src.core.config import SQLITE_PATH, REDIS_HOST, REDIS_PORT, REDIS_USERNAME, REDIS_PASSWORD, REDIS_DB
+from src.core.config import SQLITE_PATH, CHROMA_PATH
 from .schemas import QuizGenerateIn, QuizGenerateOut
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
@@ -41,39 +40,38 @@ class QuizGenerateService:
             
             page_ranges = cursor.fetchall()
 
-            # 2. Buscar fragmentos relacionados en Redis
-            r = redis.Redis(
-                host=REDIS_HOST,
-                port=REDIS_PORT,
-                username=REDIS_USERNAME,
-                password=REDIS_PASSWORD,
-                db=REDIS_DB,
-                decode_responses=True
-            )
-
+            # 2. Buscar fragmentos relacionados en ChromaDB (antes Redis)
             context_chunks = []
-            # Buscamos por prefijo de llave en Redis para el archivo
-            pattern = f"pdf:{filename}:chunk:*"
-            keys = r.keys(pattern)
-            
-            for key in keys:
-                chunk_data = r.hgetall(key)
-                metadata = json.loads(chunk_data.get("metadata", "{}"))
-                page_number = metadata.get("page_number")
+            try:
+                import chromadb
+                client = chromadb.PersistentClient(path=CHROMA_PATH)
+                collection = client.get_collection(name="pdf_documents")
                 
-                if page_number is not None:
-                    # Si el fragmento está dentro de alguno de los rangos de páginas seleccionados
-                    is_relevant = False
-                    for start, end in page_ranges:
-                        # Si pagina_fin es None, asumimos que es el mismo start (una sola página)
-                        actual_end = end if end is not None else start
-                        if start <= page_number <= actual_end:
-                            is_relevant = True
-                            break
-                    
-                    if is_relevant:
-                        context_chunks.append(chunk_data.get("text", ""))
-
+                # Recuperar todos los documentos asociados a este archivo
+                # Nota: collecton.get permite filtrar por metadata
+                results = collection.get(
+                    where={"source": filename}
+                )
+                
+                if results and results.get("documents"):
+                    for text, metadata in zip(results["documents"], results["metadatas"]):
+                        page_number = metadata.get("page")
+                        
+                        if page_number is not None:
+                            # Verificar si la página está en los rangos seleccionados
+                            is_relevant = False
+                            for start, end in page_ranges:
+                                actual_end = end if end is not None else start
+                                if start <= page_number <= actual_end:
+                                    is_relevant = True
+                                    break
+                            
+                            if is_relevant:
+                                context_chunks.append(text)
+            except Exception as e:
+                print(f"⚠️ Error recuperando contexto de ChromaDB: {e}")
+                # Fallback: Si Chroma falla, el proceso no podrá generar el quiz con contexto
+            
             # Limitar contexto si es muy grande (OpenAI tokens) y unir
             context_text = "\n".join(context_chunks)[:15000] 
 
