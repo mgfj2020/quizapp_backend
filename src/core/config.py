@@ -91,11 +91,23 @@ def init_resources():
                 )
             ''')
 
-            # Tabla de Preguntas de Quiz
+            # NUEVA: Tabla de relación entre Quiz y Temas de la TOC
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS quiz_temas (
+                    quiz_id INTEGER NOT NULL,
+                    tema_id INTEGER NOT NULL,
+                    PRIMARY KEY (quiz_id, tema_id),
+                    FOREIGN KEY (quiz_id) REFERENCES quizzes (id),
+                    FOREIGN KEY (tema_id) REFERENCES tabla_contenidos (id)
+                )
+            ''')
+
+            # Tabla de Preguntas de Quiz (Actualizada con tema_id)
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS quiz_preguntas (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     quiz_id INTEGER NOT NULL,
+                    tema_id INTEGER, -- Vincular cada pregunta a un tema específico
                     pregunta TEXT NOT NULL,
                     opcion_a TEXT NOT NULL,
                     opcion_b TEXT NOT NULL,
@@ -106,13 +118,22 @@ def init_resources():
                     explicacion TEXT,
                     chapter TEXT,
                     sub_chapter TEXT,
-                    FOREIGN KEY (quiz_id) REFERENCES quizzes (id)
+                    FOREIGN KEY (quiz_id) REFERENCES quizzes (id),
+                    FOREIGN KEY (tema_id) REFERENCES tabla_contenidos (id)
                 )
             ''')
+
+            # --- Migraciones automáticas (Check de columnas) ---
+            # Verificar si existe tema_id en quiz_preguntas (para bases de datos antiguas)
+            cursor.execute("PRAGMA table_info(quiz_preguntas)")
+            columns = [column[1] for column in cursor.fetchall()]
+            if "tema_id" not in columns:
+                print("🔄 Migrando tabla quiz_preguntas: Agregando columna tema_id...")
+                cursor.execute("ALTER TABLE quiz_preguntas ADD COLUMN tema_id INTEGER REFERENCES tabla_contenidos(id)")
             
             conn.commit()
             conn.close()
-            print(f"✅ SQLite inicializado correctamente en {SQLITE_PATH}")
+            print(f"✅ SQLite inicializado y verificado correctamente en {SQLITE_PATH}")
         except Exception as e:
             print(f"❌ Error inicializando SQLite: {e}")
 
